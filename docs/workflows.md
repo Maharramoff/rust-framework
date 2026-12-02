@@ -1096,7 +1096,7 @@ impl Store for DynamoStore {
     }
 
     async fn retry(&self, id: RunId, now: Timestamp) -> laravel::Result<bool> {
-        // Reset a failed run to pending at `now` and clear failed entries...
+        // Reset a failed run to pending at `now` and clear the entries `RunRecord::retried` returns...
         Ok(false)
     }
 

@@ -940,6 +940,67 @@ async fn commands_list_show_retry_and_prune_runs() {
     assert!(app.scope(async || workflow::find(id).await).await.unwrap().is_none());
 }
 
+#[derive(Queueable)]
+struct BookStay;
+
+#[workflow]
+impl BookStay {
+    async fn handle(self, run: &Run, records: Inject<Records>) -> laravel::Result<()> {
+        let hotel = run
+            .step("book hotel", async {
+                records.push("book hotel");
+                if records.all().iter().any(|record| record == "rooms available") {
+                    return Ok(());
+                }
+                Err(workflow::fatal(laravel::abort_with(409, "no rooms")))
+            })
+            .await;
+        if hotel.is_err() {
+            run.step("book airbnb", async {
+                records.push("book airbnb");
+                Ok(())
+            })
+            .await?;
+        }
+
+        run.step("send receipt", async {
+            records.push("send receipt");
+            if records.all().iter().any(|record| record == "mail is up") {
+                return Ok(());
+            }
+            Err(workflow::fatal(laravel::abort_with(503, "mail is down")))
+        })
+        .await
+    }
+}
+
+#[tokio::test]
+async fn a_retry_keeps_a_step_failure_that_the_workflow_caught() {
+    let app = app();
+    let run = app.workflow(BookStay).await;
+    run.assert_failed_with("the step `send receipt` failed: mail is down");
+    let kept = app.resolve::<Records>().await;
+    kept.push("rooms available");
+    kept.push("mail is up");
+
+    app.command(&format!("workflow:retry {}", run.id()))
+        .await
+        .assert_successful();
+
+    assert_eq!(
+        records(&app).await,
+        [
+            "book hotel",
+            "book airbnb",
+            "send receipt",
+            "rooms available",
+            "mail is up",
+            "send receipt"
+        ],
+        "only the step that failed the run ran again"
+    );
+}
+
 #[tokio::test]
 async fn a_cancelled_run_doesnt_advance_again() {
     let app = app();

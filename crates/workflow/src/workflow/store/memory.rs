@@ -312,11 +312,14 @@ impl Store for MemoryStore {
         else {
             return Ok(false);
         };
+        let retried = kept.run.retried(&kept.entries);
+        let forgotten: Vec<String> = retried.into_iter().map(|entry| entry.name.clone()).collect();
         kept.run.status = Status::Pending;
         kept.run.error = None;
         kept.run.wake_at = Some(now);
         kept.run.finished_at = None;
-        kept.entries.retain(|entry| entry.status != EntryStatus::Failed);
+        kept.entries
+            .retain(|entry| entry.status != EntryStatus::Failed || !forgotten.contains(&entry.name));
 
         Ok(true)
     }

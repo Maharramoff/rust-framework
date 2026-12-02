@@ -407,4 +407,44 @@ pub async fn contract(store: &dyn ErasedStore) {
         Waited::Lost
     );
     assert!(!store.set_attributes(fenced, &current, BTreeMap::new()).await.unwrap());
+
+    // A retry forgets the failed step that the run's error names, after any context, and keeps a
+    // failure the workflow caught...
+    let caught = RunId::generate();
+    assert_eq!(store.create(new_run(caught, now)).await.unwrap(), Created::Saved);
+    let Claim::Claimed { lease, .. } = store.claim(caught, Duration::ZERO).await.unwrap() else {
+        panic!("the run with a caught failure takes its lease");
+    };
+    let failed_step = |name: &str, error: &str| Entry {
+        kind: Kind::Step,
+        name: name.into(),
+        status: EntryStatus::Failed,
+        tries: 1,
+        output: None,
+        error: Some(error.into()),
+        wake_at: None,
+        started_at: now,
+        finished_at: Some(now),
+    };
+    let hotel = failed_step("book hotel", "no rooms");
+    assert!(store.record(caught, &lease, hotel.clone()).await.unwrap());
+    let receipt = failed_step("send receipt", "mail is down");
+    assert!(store.record(caught, &lease, receipt).await.unwrap());
+    let failed = Outcome::Failed {
+        error: "booking a stay: the step `send receipt` failed: mail is down".into(),
+    };
+    assert!(store.release(caught, &lease, failed, now).await.unwrap());
+    assert!(store.retry(caught, now).await.unwrap());
+    assert_eq!(store.entries(caught).await.unwrap(), [hotel]);
+
+    // ...and every failed step when the error names none.
+    let Claim::Claimed { lease, .. } = store.claim(caught, Duration::ZERO).await.unwrap() else {
+        panic!("the retried run takes its lease");
+    };
+    let failed = Outcome::Failed {
+        error: "the booking failed".into(),
+    };
+    assert!(store.release(caught, &lease, failed, now).await.unwrap());
+    assert!(store.retry(caught, now).await.unwrap());
+    assert!(store.entries(caught).await.unwrap().is_empty());
 }

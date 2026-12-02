@@ -647,6 +647,20 @@ impl Store for DatabaseStore {
     }
 
     async fn retry(&self, id: RunId, now: Timestamp) -> Result<bool> {
+        let Some(run) = self
+            .find(id)
+            .await?
+            .filter(|run| run.status == Status::Failed && !run.purge)
+        else {
+            return Ok(false);
+        };
+        let entries = self.entries(id).await?;
+        let forgotten: Vec<&str> = run
+            .retried(&entries)
+            .into_iter()
+            .map(|entry| entry.name.as_str())
+            .collect();
+
         let key = id.to_string();
         let retried = self
             .run(&key)?
@@ -662,7 +676,9 @@ impl Store for DatabaseStore {
             return Ok(false);
         }
         self.steps()?
-            .filter(col("run_id").eq(key) & col("status").eq(EntryStatus::Failed.as_str()))
+            .filter(
+                col("run_id").eq(key) & col("status").eq(EntryStatus::Failed.as_str()) & col("name").is_in(forgotten),
+            )
             .delete()
             .await?;
 

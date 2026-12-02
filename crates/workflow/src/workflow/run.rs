@@ -1219,7 +1219,7 @@ pub struct StepFailed {
 }
 
 impl StepFailed {
-    fn new(step: &str, error: String) -> Self {
+    pub(super) fn new(step: &str, error: String) -> Self {
         Self {
             step: step.to_owned(),
             error,

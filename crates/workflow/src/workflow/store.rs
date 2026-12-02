@@ -32,7 +32,7 @@ use std::time::Duration;
 
 use jiff::Timestamp;
 
-use super::{RunId, Status};
+use super::{RunId, Status, StepFailed};
 use crate::Result;
 
 #[cfg(feature = "database")]
@@ -246,6 +246,25 @@ impl RunRecord {
             self.forget_data();
         }
         self.error = reason;
+    }
+
+    /// The failed entries that [`Store::retry`] removes, so the run tries their steps again.
+    ///
+    /// These are the entries of the steps the run's error names, or every failed entry when the
+    /// error names none. A failed step whose error the workflow caught keeps its entry.
+    #[must_use]
+    pub fn retried<'a>(&self, entries: &'a [Entry]) -> Vec<&'a Entry> {
+        let error = self.error.as_deref().unwrap_or_default();
+        let failed = || entries.iter().filter(|entry| entry.status == EntryStatus::Failed);
+        let named: Vec<_> = failed()
+            .filter(|entry| {
+                let step = StepFailed::new(&entry.name, entry.error.clone().unwrap_or_default());
+                // The run's error may lead with context that the workflow added...
+                error.ends_with(&step.to_string())
+            })
+            .collect();
+
+        if named.is_empty() { failed().collect() } else { named }
     }
 
     /// Deletes the run's input, context, output and error.
@@ -727,7 +746,7 @@ pub trait Store: Send + Sync + 'static {
     fn cancel(&self, id: RunId, reason: Option<String>, now: Timestamp) -> impl Future<Output = Result<bool>> + Send;
 
     /// Mark a failed run [`Status::Pending`] again, due at `now`, without its error and without
-    /// its failed entries.
+    /// the failed entries that [`RunRecord::retried`] returns.
     ///
     /// Returns `false` if the run hasn't failed or has lost its data.
     fn retry(&self, id: RunId, now: Timestamp) -> impl Future<Output = Result<bool>> + Send;
