@@ -386,7 +386,7 @@ async fn optional_promotion_failures_are_reported() {
     assert_eq!(contents, "fallback");
     let reported = reported.lock().unwrap();
     assert_eq!(reported.len(), 1, "{reported:?}");
-    let destination = root.path().join("primary/directory.txt");
+    let destination = root.path().join("primary").join("directory.txt");
     assert!(
         reported[0].starts_with(&format!("can't write `{}`: ", destination.display())),
         "{reported:?}"

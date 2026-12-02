@@ -87,7 +87,11 @@ impl Local {
         let path = path.to_owned();
         let range = range.map(str::to_owned);
         crate::task::spawn_blocking(move || {
-            let mut file = dir.open(&path).map_err(|e| error::io(&path, e))?;
+            // Windows can't open a directory. Unix can, and the check below then reports it as missing.
+            let mut file = dir.open(&path).map_err(|e| match dir.metadata(&path) {
+                Ok(metadata) if !metadata.is_file() => error::not_found(&path),
+                _ => error::io(&path, e),
+            })?;
             let metadata = file.metadata()?;
             if !metadata.is_file() {
                 return Err(error::not_found(&path));
