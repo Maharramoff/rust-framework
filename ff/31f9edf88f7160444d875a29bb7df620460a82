@@ -1,0 +1,21 @@
+crates/http/src/storage/local.rs
+  s_b519d5c1345c33::t_fe99c012e423f3 90-94
+tests/storage.rs
+  s_b519d5c1345c33::t_f3cc4b562380ff 389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ff31f9edf88f7160444d875a29bb7df620460a82",
+  "prompts": {},
+  "sessions": {
+    "s_b519d5c1345c33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f718fe7-7304-49a7-97e3-dfc4cf4ac4e0",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maharramoff <sh.maharramov@gmail.com>"
+    }
+  }
+}
