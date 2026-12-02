@@ -1,0 +1,21 @@
+tests/storage.rs
+  s_b519d5c1345c33::t_f3cc4b562380ff 389
+crates/http/src/storage/local.rs
+  s_b519d5c1345c33::t_0c44bd78dbff4a 90-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3be93e6b07a8051624cc4de93afbecd92d4bcc76",
+  "prompts": {},
+  "sessions": {
+    "s_b519d5c1345c33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f718fe7-7304-49a7-97e3-dfc4cf4ac4e0",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
