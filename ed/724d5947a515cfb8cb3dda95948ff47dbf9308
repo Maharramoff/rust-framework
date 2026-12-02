@@ -1,0 +1,25 @@
+crates/database/src/db/migrations/refresh.rs
+  s_b519d5c1345c33::t_2073c94b5de702 445
+crates/database/src/db/migrations/schema_dump.rs
+  s_b519d5c1345c33::t_2073c94b5de702 415
+crates/database/src/db/backend.rs
+  s_b519d5c1345c33::t_8f6ea95f489fcb 295-298,303-309
+  s_b519d5c1345c33::t_c82be34323670c 293-294,299-302,310-329,337-345,350-351,353-354
+  s_b519d5c1345c33::t_046934a608ca38 330-336,346-349,352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ed724d5947a515cfb8cb3dda95948ff47dbf9308",
+  "prompts": {},
+  "sessions": {
+    "s_b519d5c1345c33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f718fe7-7304-49a7-97e3-dfc4cf4ac4e0",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maharramoff <sh.maharramov@gmail.com>"
+    }
+  }
+}
