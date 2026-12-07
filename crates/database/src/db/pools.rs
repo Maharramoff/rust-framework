@@ -272,12 +272,19 @@ impl Pool {
                 }
             }
 
-            if !self.test_pinned
-                && now.saturating_duration_since(entry.idle_since) > PING_IDLE_AFTER
-                && entry.conn.ping().await.is_err()
-            {
-                entry.conn.close().await;
-                continue;
+            if !self.test_pinned && now.saturating_duration_since(entry.idle_since) > PING_IDLE_AFTER {
+                match tokio::time::timeout_at(deadline, entry.conn.ping()).await {
+                    Ok(Ok(())) => {}
+                    Ok(Err(_)) => {
+                        entry.conn.close().await;
+                        continue;
+                    }
+                    Err(_) => {
+                        self.state().in_flight_closes += 1;
+                        self.spawn_close(vec![entry.conn]);
+                        return Err(DatabaseError::PoolTimedOut);
+                    }
+                }
             }
 
             return Ok(self.checkout(entry.conn, entry.created_at, permit));
